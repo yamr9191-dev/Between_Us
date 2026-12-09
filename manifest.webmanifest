@@ -1,0 +1,26 @@
+{
+  "id": "./",
+  "name": "Between Us ♡",
+  "short_name": "Between Us",
+  "description": "A little place for Youssef and Zanobah.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f8f1eb",
+  "theme_color": "#f7eee8",
+  "icons": [
+    {
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f7eee8">
+  <meta name="description" content="A little space for Youssef and Zanobah.">
+  <title>Between Us ♡</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./assets/icon-192.png">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="brand-mark">♡</div>
+      <div><div class="brand-title">between us</div><div class="brand-subtitle">a little place for two</div></div>
+      <button id="installBtn" class="icon-button" aria-label="Install app" hidden>＋</button>
+    </header>
+
+    <section id="loadingView" class="center-card">
+      <div class="loader-heart">♡</div><p>Opening your little space…</p>
+    </section>
+
+    <section id="setupView" class="card setup-card" hidden>
+      <span class="eyebrow">JUST THE TWO OF YOU</span>
+      <h1>First, what should<br>we call you?</h1>
+      <p class="muted">Your name will appear on every little note you send.</p>
+      <form id="nameForm">
+        <label for="displayName">Your name</label>
+        <input id="displayName" maxlength="24" placeholder="Youssef or Zanobah" required autocomplete="nickname">
+        <button class="primary-button" type="submit">Continue <span>♡</span></button>
+      </form>
+    </section>
+
+    <section id="pairView" class="card setup-card" hidden>
+      <span class="eyebrow">MAKE IT YOURS</span>
+      <h1>A space for<br>the two of you.</h1>
+      <p class="muted">Create a private space and share its code, or enter the code you received.</p>
+      <button id="createRoomBtn" class="primary-button">Create our space <span>♡</span></button>
+      <div class="divider"><span>OR</span></div>
+      <form id="joinForm">
+        <label for="inviteCode">Have an invitation code?</label>
+        <input id="inviteCode" maxlength="8" placeholder="8-character code" autocomplete="off" autocapitalize="characters">
+        <button class="secondary-button" type="submit">Join our space</button>
+      </form>
+      <p id="pairStatus" class="status-line" role="status"></p>
+    </section>
+
+    <section id="mainView" hidden>
+      <section class="welcome">
+        <div class="welcome-copy">
+          <span class="eyebrow">YOUR LITTLE CORNER</span>
+          <h1 id="helloTitle">Hello, you two <span>♡</span></h1>
+          <p id="todayLine">A small reminder that someone is thinking of you.</p>
+        </div>
+        <div class="floating-heart">♡</div>
+      </section>
+
+      <section class="people-strip">
+        <div class="person"><span class="avatar avatar-y">Y</span><div><b id="personOne">You</b><small>right here</small></div></div>
+        <div class="tiny-heart">♡</div>
+        <div class="person"><span class="avatar avatar-z">Z</span><div><b id="personTwo">Your person</b><small>always close</small></div></div>
+      </section>
+
+      <section class="invite-panel">
+        <div><span class="eyebrow">YOUR PRIVATE SPACE</span><p>Invite your person with this code</p></div>
+        <strong id="roomInviteCode">••••••••</strong>
+        <button id="shareCodeBtn" class="text-button">Copy invite code</button>
+      </section>
+
+      <section class="send-card">
+        <div class="section-heading"><div><span class="eyebrow">SEND A LITTLE LOVE</span><h2>Let them know. ♡</h2></div><span class="sparkle">✧</span></div>
+        <div class="message-grid">
+          <button class="message-button" data-message="وحشتني ❤️"><span>♡</span><b>وحشتني</b><small>Miss you</small></button>
+          <button class="message-button" data-message="فكرت فيك 🥹"><span>✧</span><b>فكرت فيك</b><small>Thinking of you</small></button>
+          <button class="message-button" data-message="محتاج أحضنك 🫂"><span>♡</span><b>محتاج أحضنك</b><small>Sending a hug</small></button>
+          <button class="message-button" data-message="كلمني لما تفضى 💌"><span>✉</span><b>كلمني</b><small>When you're free</small></button>
+          <button class="message-button" data-message="صباح الخير يا جميل ☀️"><span>☀</span><b>صباح الخير</b><small>Good morning</small></button>
+          <button class="message-button" data-message="تصبح على خير 🌙"><span>☾</span><b>تصبح على خير</b><small>Sweet dreams</small></button>
+          <button class="message-button" data-message="بحب وجودك 💗"><span>♡</span><b>بحب وجودك</b><small>Glad you're here</small></button>
+          <button class="message-button" data-message="خد حضن كبير 🫶"><span>✧</span><b>حضن كبير</b><small>A big hug</small></button>
+        </div>
+        <form id="customMessageForm" class="custom-message">
+          <input id="customMessage" maxlength="180" placeholder="Or write a little note…" required>
+          <button type="submit" aria-label="Send message">➤</button>
+        </form>
+        <p class="micro-note">Only your person can see the notes you send.</p>
+      </section>
+
+      <section class="last-card">
+        <div class="section-heading"><div><span class="eyebrow">A LITTLE MEMORY</span><h2>Last little note</h2></div><span class="last-icon">♡</span></div>
+        <div id="lastActivity" class="last-activity">Your story starts with the first note.</div>
+      </section>
+
+      <section class="history-card">
+        <div class="section-heading"><div><span class="eyebrow">THE LITTLE THINGS</span><h2>Our history</h2></div><span class="history-count" id="messageCount">0 notes</span></div>
+        <div id="historyList" class="history-list"><div class="empty-state">Your little notes will live here. ♡</div></div>
+      </section>
+
+      <section class="bottom-tools">
+        <button id="notificationBtn" class="secondary-button">Turn on notifications ♡</button>
+        <button id="copyCodeBtn" class="text-button">Copy invite code</button>
+        <button id="changeNameBtn" class="text-button">Change my name</button>
+      </section>
+      <p id="appStatus" class="status-line" role="status"></p>
+    </section>
+    <footer>made with a little love <span>♡</span></footer>
+  </main>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
