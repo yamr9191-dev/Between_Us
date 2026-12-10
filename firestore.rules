@@ -1,7 +1,6 @@
 rules_version = '2';
 
 service cloud.firestore {
-
   match /databases/{database}/documents {
 
     function signedIn() {
@@ -9,143 +8,117 @@ service cloud.firestore {
     }
 
     function isMember(roomId) {
-
       return signedIn()
-        &&
-        request.auth.uid in
-        get(/databases/$(database)/documents/rooms/$(roomId))
-        .data.memberUids;
-
+        && request.auth.uid in
+          get(/databases/$(database)/documents/rooms/$(roomId)).data.memberUids;
     }
 
-
-    // بيانات المستخدمين
     match /users/{uid} {
-
-      allow read: if signedIn()
-        && request.auth.uid == uid;
-
+      allow read: if signedIn() && request.auth.uid == uid;
       allow create, update: if signedIn()
         && request.auth.uid == uid
-
         && request.resource.data.name is string
-
         && request.resource.data.name.size() >= 2
-
         && request.resource.data.name.size() <= 24
-
-        && request.resource.data.keys().hasOnly([
-          'name',
-          'fcmToken',
-          'updatedAt'
-        ]);
-
+        && request.resource.data.keys().hasOnly(['name', 'fcmToken', 'updatedAt']);
       allow delete: if false;
-
     }
 
-
-    // أكواد الدعوة
     match /inviteCodes/{code} {
-
       allow get: if signedIn();
-
       allow list: if false;
-
       allow create: if signedIn()
-
         && request.resource.data.createdBy == request.auth.uid
-
         && request.resource.data.roomId is string
-
-        && getAfter(
-          /databases/$(database)/documents/rooms/$(request.resource.data.roomId)
-        ).data.memberUids[0] == request.auth.uid;
-
+        && getAfter(/databases/$(database)/documents/rooms/$(request.resource.data.roomId)).data.memberUids.size() == 1
+        && getAfter(/databases/$(database)/documents/rooms/$(request.resource.data.roomId)).data.memberUids[0] == request.auth.uid;
       allow update, delete: if false;
-
     }
 
-
-    // الغرف
     match /rooms/{roomId} {
-
-      // قراءة غرفة واحدة فقط للمستخدم المسجل
       allow get: if signedIn();
-
       allow list: if false;
 
-
-      // إنشاء الغرفة
       allow create: if signedIn()
-
         && request.resource.data.memberUids.size() == 1
-
         && request.resource.data.memberUids[0] == request.auth.uid
-
         && request.resource.data.names.size() == 1
-
         && request.resource.data.names[0] is string
-
         && request.resource.data.inviteCode is string;
 
-
-      // السماح لشخص واحد بالانضمام
+      // Join an empty room or add the second member.
+      // Or leave voluntarily, removing only the current user's own membership.
       allow update: if signedIn()
-
-        && resource.data.memberUids.size() == 1
-
-        && request.resource.data.memberUids.size() == 2
-
-        && request.resource.data.memberUids[0]
-          == resource.data.memberUids[0]
-
-        && request.resource.data.memberUids[1]
-          == request.auth.uid
-
-        && request.resource.data.names.size() == 2
-
-        && request.resource.data.names[0]
-          == resource.data.names[0]
-
-        && request.resource.data.diff(resource.data)
-          .affectedKeys()
-          .hasOnly(['memberUids', 'names']);
-
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberUids', 'names'])
+        && (
+          (
+            !(request.auth.uid in resource.data.memberUids)
+            && resource.data.memberUids.size() == 0
+            && request.resource.data.memberUids.size() == 1
+            && request.resource.data.memberUids[0] == request.auth.uid
+            && request.resource.data.names.size() == 1
+            && request.resource.data.names[0] is string
+          )
+          ||
+          (
+            !(request.auth.uid in resource.data.memberUids)
+            && resource.data.memberUids.size() == 1
+            && request.resource.data.memberUids.size() == 2
+            && request.resource.data.memberUids[0] == resource.data.memberUids[0]
+            && request.resource.data.memberUids[1] == request.auth.uid
+            && request.resource.data.names.size() == 2
+            && request.resource.data.names[0] == resource.data.names[0]
+            && request.resource.data.names[1] is string
+          )
+          ||
+          (
+            request.auth.uid in resource.data.memberUids
+            && resource.data.memberUids.size() == 1
+            && request.resource.data.memberUids.size() == 0
+            && request.resource.data.names.size() == 0
+          )
+          ||
+          (
+            resource.data.memberUids.size() == 2
+            && request.auth.uid == resource.data.memberUids[0]
+            && request.resource.data.memberUids.size() == 1
+            && request.resource.data.memberUids[0] == resource.data.memberUids[1]
+            && request.resource.data.names.size() == 1
+            && request.resource.data.names[0] == resource.data.names[1]
+          )
+          ||
+          (
+            resource.data.memberUids.size() == 2
+            && request.auth.uid == resource.data.memberUids[1]
+            && request.resource.data.memberUids.size() == 1
+            && request.resource.data.memberUids[0] == resource.data.memberUids[0]
+            && request.resource.data.names.size() == 1
+            && request.resource.data.names[0] == resource.data.names[0]
+          )
+        );
 
       allow delete: if false;
 
-
-      // الرسائل
-      match /messages/{messageId} {
-
+      match /presence/{uid} {
         allow read: if isMember(roomId);
-
-        allow create: if isMember(roomId)
-
-          && request.resource.data.senderUid == request.auth.uid
-
-          && request.resource.data.senderName is string
-
-          && request.resource.data.text is string
-
-          && request.resource.data.text.size() > 0
-
-          && request.resource.data.text.size() <= 180
-
-          && request.resource.data.keys().hasOnly([
-            'senderUid',
-            'senderName',
-            'text',
-            'createdAt'
-          ]);
-
-        allow update, delete: if false;
-
+        allow create, update: if isMember(roomId)
+          && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['online', 'lastSeen'])
+          && request.resource.data.online is bool;
+        allow delete: if signedIn() && request.auth.uid == uid;
       }
 
+      match /messages/{messageId} {
+        allow read: if isMember(roomId);
+        allow create: if isMember(roomId)
+          && request.resource.data.senderUid == request.auth.uid
+          && request.resource.data.senderName is string
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 180
+          && request.resource.data.keys().hasOnly(['senderUid', 'senderName', 'text', 'createdAt']);
+        allow update, delete: if false;
+      }
     }
-
   }
-
 }
