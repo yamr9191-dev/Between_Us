@@ -22,7 +22,8 @@ import {
   onSnapshot,
   serverTimestamp,
   writeBatch,
-  runTransaction
+  runTransaction,
+  deleteDoc
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 import {
@@ -47,6 +48,11 @@ let stopHistory = null;
 let stopRoom = null;
 let installPrompt = null;
 let swRegistrationPromise = null;
+let stopPartnerPresence = null;
+let presenceTimer = null;
+let partnerLastSeen = 0;
+let messageSnapshotReady = false;
+let incomingBannerTimer = null;
 
 const views = [
   "loadingView",
@@ -71,6 +77,116 @@ function toast(message) {
   setTimeout(() => {
     t.classList.remove("show");
   }, 2600);
+}
+
+
+function ensureLiveUI() {
+  if (!$('liveStatus')) {
+    const strip = document.querySelector('.people-strip');
+    const box = document.createElement('div');
+    box.id = 'liveStatus';
+    box.className = 'live-status';
+    box.innerHTML = '<span class="live-dot"></span><span id="liveStatusText">Waiting for your person…</span>';
+    strip.insertAdjacentElement('afterend', box);
+  }
+
+  if (!$('incomingBanner')) {
+    const banner = document.createElement('div');
+    banner.id = 'incomingBanner';
+    banner.className = 'incoming-banner';
+    banner.setAttribute('role', 'status');
+    banner.setAttribute('aria-live', 'polite');
+    document.querySelector('.app-shell').prepend(banner);
+  }
+
+  if (!$('betweenUsLiveStyles')) {
+    const style = document.createElement('style');
+    style.id = 'betweenUsLiveStyles';
+    style.textContent = `
+      .live-status{display:flex;align-items:center;justify-content:center;gap:9px;margin:-8px 0 18px;padding:10px 14px;border-radius:30px;background:rgba(255,255,255,.72);color:#6e625f;font-size:13px;font-weight:600}
+      .live-dot{width:11px;height:11px;border-radius:50%;background:#e05252;box-shadow:0 0 0 4px rgba(224,82,82,.12);display:inline-block;flex:none}
+      .live-status.online .live-dot{background:#26ae68;box-shadow:0 0 0 4px rgba(38,174,104,.13)}
+      .incoming-banner{position:sticky;top:8px;z-index:50;display:none;margin:8px auto 14px;padding:14px 18px;max-width:560px;border:1px solid rgba(220,150,160,.35);border-radius:16px;background:rgba(255,250,248,.97);box-shadow:0 8px 28px rgba(80,45,50,.14);color:#654b50;text-align:center;font-weight:650;backdrop-filter:blur(12px)}
+      .incoming-banner.show{display:block;animation:buSlideIn .25s ease-out}
+      @keyframes buSlideIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+    `;
+    document.head.appendChild(style);
+  }
+}
+
+function showIncomingBanner(sender, message) {
+  ensureLiveUI();
+  const banner = $('incomingBanner');
+  banner.textContent = `${sender}: ${message} ♡`;
+  banner.classList.add('show');
+  clearTimeout(incomingBannerTimer);
+  incomingBannerTimer = setTimeout(() => banner.classList.remove('show'), 6000);
+}
+
+function updateLiveStatus() {
+  const box = $('liveStatus');
+  const label = $('liveStatusText');
+  if (!box || !label) return;
+  const online = partnerLastSeen && (Date.now() - partnerLastSeen < 35000);
+  box.classList.toggle('online', !!online);
+  label.textContent = online ? 'You are both here now ♡' : 'Your person is offline';
+}
+
+async function writeMyPresence(online = true) {
+  if (!currentUser || !roomId) return;
+  try {
+    await setDoc(doc(db, 'rooms', roomId, 'presence', currentUser.uid), {
+      online,
+      lastSeen: serverTimestamp()
+    }, { merge: true });
+  } catch (e) {
+    console.warn('Presence update failed:', e);
+  }
+}
+
+function startPresence(room) {
+  ensureLiveUI();
+  if (presenceTimer) clearInterval(presenceTimer);
+  if (stopPartnerPresence) stopPartnerPresence();
+  partnerLastSeen = 0;
+
+  const partnerUid = (room.memberUids || []).find(uid => uid !== currentUser.uid);
+  if (partnerUid) {
+    stopPartnerPresence = onSnapshot(
+      doc(db, 'rooms', roomId, 'presence', partnerUid),
+      snap => {
+        const data = snap.exists() ? snap.data() : null;
+        partnerLastSeen = data?.online && data.lastSeen?.toMillis
+          ? data.lastSeen.toMillis()
+          : 0;
+        updateLiveStatus();
+      },
+      err => console.warn('Presence listener:', err)
+    );
+  } else {
+    updateLiveStatus();
+  }
+
+  writeMyPresence(true);
+  presenceTimer = setInterval(() => {
+    if (document.visibilityState === 'visible') writeMyPresence(true);
+    updateLiveStatus();
+  }, 12000);
+
+  document.addEventListener('visibilitychange', handlePresenceVisibility);
+}
+
+function handlePresenceVisibility() {
+  if (document.visibilityState === 'visible') writeMyPresence(true);
+  updateLiveStatus();
+}
+
+function stopPresence() {
+  if (presenceTimer) clearInterval(presenceTimer);
+  presenceTimer = null;
+  if (stopPartnerPresence) stopPartnerPresence();
+  stopPartnerPresence = null;
+  document.removeEventListener('visibilitychange', handlePresenceVisibility);
 }
 
 
@@ -420,7 +536,12 @@ async function enterRoom() {
     if (stopHistory) stopHistory();
 
     if (stopRoom) stopRoom();
+    stopPresence();
 
+
+    // حالة الاتصال المباشرة للطرفين
+    startPresence(room);
+    messageSnapshotReady = false;
 
     // متابعة الرسائل
     const q = query(
@@ -437,6 +558,18 @@ async function enterRoom() {
       }));
 
       renderHistory(messages);
+
+      if (messageSnapshotReady) {
+        snapshot.docChanges().forEach(change => {
+          if (change.type !== 'added') return;
+          const incoming = change.doc.data();
+          if (incoming.senderUid && incoming.senderUid !== currentUser.uid) {
+            showIncomingBanner(incoming.senderName || 'Your person', incoming.text || 'A little note arrived');
+          }
+        });
+      } else {
+        messageSnapshotReady = true;
+      }
 
       if (messages.length) {
 
@@ -468,6 +601,14 @@ async function enterRoom() {
         const names = r.names || [];
 
         const mine = r.memberUids.indexOf(currentUser.uid);
+        const partnerUid = (r.memberUids || []).find(uid => uid !== currentUser.uid);
+        if (partnerUid && !stopPartnerPresence) startPresence(r);
+        if (!partnerUid) {
+          if (stopPartnerPresence) stopPartnerPresence();
+          stopPartnerPresence = null;
+          partnerLastSeen = 0;
+          updateLiveStatus();
+        }
 
         $("personOne").textContent =
           names[mine] || myName;
@@ -785,26 +926,38 @@ function createLogoutButton() {
 
   button.addEventListener("click", async () => {
 
-    const confirmed = confirm(
-      "Are you sure you want to log out?"
-    );
-
+    const confirmed = confirm("Are you sure you want to log out? This will free your place in the room.");
     if (!confirmed) return;
 
+    try {
+      if (roomId && currentUser) {
+        await runTransaction(db, async transaction => {
+          const roomRef = doc(db, "rooms", roomId);
+          const snap = await transaction.get(roomRef);
+          if (!snap.exists()) return;
+          const room = snap.data();
+          const index = (room.memberUids || []).indexOf(currentUser.uid);
+          if (index < 0) return;
+          const nextUids = room.memberUids.filter((uid, i) => i !== index);
+          const nextNames = (room.names || []).filter((name, i) => i !== index);
+          transaction.update(roomRef, { memberUids: nextUids, names: nextNames });
+        });
+        await deleteDoc(doc(db, "rooms", roomId, "presence", currentUser.uid)).catch(() => {});
+      }
+    } catch (e) {
+      console.error("LOGOUT ROOM CLEANUP ERROR:", e);
+      toast("Couldn't safely leave the room. Please try again.");
+      return;
+    }
+
+    stopPresence();
     localStorage.removeItem("bu_name");
-
     localStorage.removeItem("bu_room");
-
     myName = "";
-
     roomId = "";
-
     if (stopHistory) stopHistory();
-
     if (stopRoom) stopRoom();
-
     await signOut(auth);
-
     location.reload();
 
   });
@@ -843,6 +996,11 @@ $("installBtn").addEventListener("click", async () => {
 
 });
 
+
+window.addEventListener("pagehide", () => {
+  // The next heartbeat timeout marks this device offline if the browser closes abruptly.
+  writeMyPresence(false);
+});
 
 if ("serviceWorker" in navigator) {
 
