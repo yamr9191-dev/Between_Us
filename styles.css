@@ -120,7 +120,6 @@ input:focus { border-color: #d7a9ac; box-shadow: 0 0 0 3px #f7e9e8; }
 .welcome p { font-size: 12px; color: #987d7d; max-width: 270px; line-height: 1.6; margin: 0 0 14px; }
 .floating-heart { position: absolute; right: 24px; top: 32px; font-size: 65px; color: #fff9f5; opacity: .9; animation: float 4s ease-in-out infinite; pointer-events: none; }
 
-/* بادج عداد الأيام سوا */
 .days-badge {
   display: inline-flex; align-items: center; gap: 7px;
   background: rgba(255, 253, 250, .82); border: 1px solid rgba(255, 255, 255, .95);
@@ -147,7 +146,6 @@ input:focus { border-color: #d7a9ac; box-shadow: 0 0 0 3px #f7e9e8; }
 .avatar-z { background: #f2e1e6; color: #b47783; }
 .tiny-heart { color: #d39a9e; font-size: 18px; animation: heartbeat 2.4s infinite; }
 
-/* شريط اختيار المزاج */
 .mood-bar {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
   background: rgba(255, 253, 250, .78); border: 1px solid rgba(255, 255, 255, .95);
@@ -163,7 +161,6 @@ input:focus { border-color: #d7a9ac; box-shadow: 0 0 0 3px #f7e9e8; }
 .mood-chip:active { transform: scale(.9); }
 .mood-chip.active { background: #f4dfdc; border-color: #d7a9ac; transform: scale(1.08); }
 
-/* شريط الحالة المباشر */
 .live-status {
   display: flex; align-items: center; justify-content: center; gap: 9px;
   margin: 0 0 16px; padding: 10px 14px; border-radius: 30px;
