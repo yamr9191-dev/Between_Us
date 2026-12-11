@@ -52,6 +52,71 @@ let incomingBannerTimer = null;
 
 const views = ["loadingView", "setupView", "pairView", "mainView"];
 
+// توليد أيقونة PNG حقيقية 192 و 512 وربطها بالـ Manifest فوراً عشان Chrome يقبلها 100%
+function setupDynamicAppIcons() {
+  try {
+    const makePng = (size) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext("2d");
+
+      const grad = ctx.createLinearGradient(0, 0, size, size);
+      grad.addColorStop(0, "#f6dfdc");
+      grad.addColorStop(1, "#e5bcc0");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, size, size);
+
+      ctx.beginPath();
+      ctx.arc(size / 2, size / 2, size * 0.36, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255, 250, 247, 0.85)";
+      ctx.fill();
+
+      ctx.fillStyle = "#b9737c";
+      ctx.font = `bold ${Math.round(size * 0.42)}px serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("♥", size / 2, size * 0.53);
+
+      return canvas.toDataURL("image/png");
+    };
+
+    const icon192 = makePng(192);
+    const icon512 = makePng(512);
+
+    const iconLink = document.getElementById("dynamicIcon");
+    const appleLink = document.getElementById("dynamicAppleIcon");
+    if (iconLink) iconLink.href = icon192;
+    if (appleLink) appleLink.href = icon192;
+
+    const baseUrl = new URL("./", window.location.href).href;
+    const manifestObj = {
+      id: baseUrl,
+      name: "Between Us ♡",
+      short_name: "Between Us",
+      description: "A little place for two.",
+      start_url: baseUrl,
+      scope: baseUrl,
+      display: "standalone",
+      orientation: "portrait",
+      background_color: "#f8f1eb",
+      theme_color: "#f7eee8",
+      icons: [
+        { src: icon192, sizes: "192x192", type: "image/png", purpose: "any" },
+        { src: icon512, sizes: "512x512", type: "image/png", purpose: "any" },
+        { src: icon512, sizes: "512x512", type: "image/png", purpose: "maskable" }
+      ]
+    };
+
+    const blob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
+    const manifestUrl = URL.createObjectURL(blob);
+    const manifestLink = document.getElementById("dynamicManifest");
+    if (manifestLink) manifestLink.href = manifestUrl;
+  } catch (e) {
+    console.warn("Dynamic icon setup:", e);
+  }
+}
+
 function showView(id) {
   views.forEach(v => {
     const el = $(v);
@@ -67,7 +132,6 @@ function toast(message) {
   setTimeout(() => t.classList.remove("show"), 2600);
 }
 
-// نغمة هادية بدون ملفات خارجية (Web Audio API)
 function playSoftChime(type = "receive") {
   if (!soundEnabled) return;
   try {
@@ -97,7 +161,6 @@ function playSoftChime(type = "receive") {
   }
 }
 
-// قلوب طايرة + اهتزاز خفيف
 function burstHearts(x = window.innerWidth / 2, y = window.innerHeight / 2) {
   if (navigator.vibrate) navigator.vibrate(22);
   const symbols = ["♡", "💗", "✧", "♥"];
@@ -122,7 +185,6 @@ function updateAvatars(nameOne, nameTwo) {
   if (av2 && nameTwo) av2.textContent = nameTwo.trim().charAt(0).toUpperCase();
 }
 
-// حساب وعرض عداد الأيام سوا
 function renderDaysCounter(startDateStr) {
   const label = $("daysCounterText");
   if (!label) return;
@@ -286,6 +348,7 @@ function generateInviteCode() {
 }
 
 async function boot() {
+  setupDynamicAppIcons();
   try {
     onAuthStateChanged(auth, async user => {
       if (!user) return;
@@ -584,7 +647,6 @@ $("customMessageForm").addEventListener("submit", e => {
   sendNote(value);
 });
 
-// اختيار وتحديث الحالة المزاجية (Mood)
 document.querySelectorAll(".mood-chip").forEach(chip => {
   chip.addEventListener("click", async () => {
     if (!roomId || !currentUser) return;
@@ -608,7 +670,6 @@ document.querySelectorAll(".mood-chip").forEach(chip => {
   });
 });
 
-// اختيار وحفظ تاريخ البداية لعداد الأيام سوا
 if ($("daysBadge") && $("specialDateInput")) {
   $("daysBadge").addEventListener("click", () => {
     const picker = $("specialDateInput");
@@ -640,7 +701,6 @@ if ($("daysBadge") && $("specialDateInput")) {
   });
 }
 
-// زرار كتم/تشغيل الصوت
 if ($("soundToggleBtn")) {
   const updateSoundLabel = () => {
     $("soundToggleBtn").textContent = soundEnabled ? "Sound effects: On 🔔" : "Sound effects: Off 🔕";
