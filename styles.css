@@ -64,16 +64,15 @@ body {
   padding: 25px;
 }
 
-/* أنيميشن ظهور الكروت بالتتابع */
 #mainView > section {
   animation: fadeUp .55s cubic-bezier(.22, 1, .36, 1) both;
 }
 #mainView > section:nth-child(1) { animation-delay: .04s; }
-#mainView > section:nth-child(2) { animation-delay: .10s; }
-#mainView > section:nth-child(3) { animation-delay: .16s; }
-#mainView > section:nth-child(4) { animation-delay: .22s; }
-#mainView > section:nth-child(5) { animation-delay: .28s; }
-#mainView > section:nth-child(6) { animation-delay: .34s; }
+#mainView > section:nth-child(2) { animation-delay: .09s; }
+#mainView > section:nth-child(3) { animation-delay: .14s; }
+#mainView > section:nth-child(4) { animation-delay: .19s; }
+#mainView > section:nth-child(5) { animation-delay: .24s; }
+#mainView > section:nth-child(6) { animation-delay: .29s; }
 
 .setup-card { margin-top: 10vh; animation: fadeUp .5s ease-out both; }
 .eyebrow { font-size: 9px; letter-spacing: 2px; font-weight: 700; color: var(--rose); }
@@ -83,7 +82,7 @@ h2 { font: 600 23px 'Playfair Display', serif; margin: 5px 0 0; }
 .muted { color: var(--muted); font-size: 13px; line-height: 1.7; margin-bottom: 24px; }
 label { display: block; font-size: 11px; font-weight: 700; margin: 15px 0 8px; }
 
-input {
+input[type="text"], input:not([type="date"]) {
   width: 100%; border: 1px solid var(--line); border-radius: 14px;
   padding: 15px 14px; background: #fffdfa; color: var(--ink);
   font: 14px 'DM Sans', 'Cairo', sans-serif; outline: none; transition: border-color .2s, box-shadow .2s;
@@ -111,24 +110,35 @@ input:focus { border-color: #d7a9ac; box-shadow: 0 0 0 3px #f7e9e8; }
 .loader-heart { font-size: 42px; color: var(--rose); animation: heartbeat 1.4s infinite; }
 
 .welcome {
-  position: relative; padding: 25px 24px 28px;
+  position: relative; padding: 25px 24px 24px;
   background: linear-gradient(125deg, #f4dfdc, #f8ebe4 65%, #f2e3df);
   border-radius: 25px; overflow: hidden; margin-bottom: 15px;
   box-shadow: var(--shadow);
 }
 .welcome h1 { font-size: 30px; margin: 10px 0 8px; }
 .welcome h1 span { color: var(--rose); }
-.welcome p { font-size: 12px; color: #987d7d; max-width: 270px; line-height: 1.6; margin: 0; }
-.floating-heart { position: absolute; right: 24px; top: 32px; font-size: 65px; color: #fff9f5; opacity: .9; animation: float 4s ease-in-out infinite; }
+.welcome p { font-size: 12px; color: #987d7d; max-width: 270px; line-height: 1.6; margin: 0 0 14px; }
+.floating-heart { position: absolute; right: 24px; top: 32px; font-size: 65px; color: #fff9f5; opacity: .9; animation: float 4s ease-in-out infinite; pointer-events: none; }
+
+/* بادج عداد الأيام سوا */
+.days-badge {
+  display: inline-flex; align-items: center; gap: 7px;
+  background: rgba(255, 253, 250, .82); border: 1px solid rgba(255, 255, 255, .95);
+  border-radius: 20px; padding: 7px 14px; font: 600 11px 'DM Sans', sans-serif;
+  color: var(--deep); cursor: pointer; box-shadow: 0 4px 14px rgba(140, 90, 95, .08);
+  transition: transform .2s, background .2s;
+}
+.days-badge span { color: var(--rose); font-size: 13px; }
+.days-badge:active { transform: scale(.96); }
 
 .people-strip {
   display: flex; align-items: center; justify-content: space-between;
   padding: 15px 18px; background: rgba(255, 253, 250, .9);
-  border: 1px solid white; border-radius: 19px; margin-bottom: 17px; box-shadow: var(--shadow);
+  border: 1px solid white; border-radius: 19px; margin-bottom: 12px; box-shadow: var(--shadow);
 }
 .person { display: flex; align-items: center; gap: 9px; min-width: 0; }
 .person b { display: block; font-size: 13px; white-space: nowrap; max-width: 115px; overflow: hidden; text-overflow: ellipsis; }
-.person small { display: block; font-size: 9px; color: #b29e9b; margin-top: 2px; }
+.person small { display: block; font-size: 10px; color: #9e8380; margin-top: 2px; font-weight: 500; }
 .avatar {
   width: 38px; height: 38px; border-radius: 13px; display: grid; place-items: center;
   font: 700 16px 'Playfair Display', 'Cairo', serif; transition: transform .3s;
@@ -137,10 +147,26 @@ input:focus { border-color: #d7a9ac; box-shadow: 0 0 0 3px #f7e9e8; }
 .avatar-z { background: #f2e1e6; color: #b47783; }
 .tiny-heart { color: #d39a9e; font-size: 18px; animation: heartbeat 2.4s infinite; }
 
+/* شريط اختيار المزاج */
+.mood-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  background: rgba(255, 253, 250, .78); border: 1px solid rgba(255, 255, 255, .95);
+  border-radius: 16px; padding: 9px 14px; margin-bottom: 14px;
+}
+.mood-label { font-size: 11px; font-weight: 700; color: var(--muted); }
+.mood-options { display: flex; gap: 6px; }
+.mood-chip {
+  width: 34px; height: 34px; border-radius: 12px; border: 1px solid transparent;
+  background: #fff8f5; font-size: 16px; cursor: pointer; display: grid; place-items: center;
+  transition: transform .18s, background .18s, border-color .18s;
+}
+.mood-chip:active { transform: scale(.9); }
+.mood-chip.active { background: #f4dfdc; border-color: #d7a9ac; transform: scale(1.08); }
+
 /* شريط الحالة المباشر */
 .live-status {
   display: flex; align-items: center; justify-content: center; gap: 9px;
-  margin: -6px 0 16px; padding: 10px 14px; border-radius: 30px;
+  margin: 0 0 16px; padding: 10px 14px; border-radius: 30px;
   background: rgba(255, 255, 255, .78); border: 1px solid rgba(255, 255, 255, .95);
   color: #6e625f; font-size: 12px; font-weight: 600; transition: all .3s ease;
 }
@@ -209,7 +235,7 @@ input:focus { border-color: #d7a9ac; box-shadow: 0 0 0 3px #f7e9e8; }
 .history-content time { font-size: 9px; color: #b8a6a2; }
 .empty-state { text-align: center; padding: 22px 8px; color: #b5a19d; font-size: 12px; }
 
-.bottom-tools { display: grid; gap: 8px; margin: 20px 5px; }
+.bottom-tools { display: grid; gap: 6px; margin: 20px 5px; }
 .text-button { border: 0; background: transparent; color: #a27b7d; font: 600 12px 'DM Sans', sans-serif; padding: 9px; cursor: pointer; }
 .toast {
   position: fixed; bottom: 24px; left: 50%; transform: translate(-50%, 20px);
@@ -239,7 +265,6 @@ footer span { color: #c8878d; }
 .invite-panel strong:active { transform: scale(.95); }
 .invite-panel .text-button { width: 100%; padding: 4px 0 0; text-align: right; }
 
-/* قلوب طايرة عند الإرسال أو الاستقبال */
 .burst-heart {
   position: fixed; pointer-events: none; z-index: 99;
   font-size: 20px; color: #c97b84;
