@@ -38,6 +38,7 @@ const db = getFirestore(app);
 let currentUser = null;
 let myName = localStorage.getItem("bu_name") || "";
 let roomId = localStorage.getItem("bu_room") || "";
+let soundEnabled = localStorage.getItem("bu_sound") !== "off";
 
 let stopHistory = null;
 let stopRoom = null;
@@ -53,20 +54,52 @@ const views = ["loadingView", "setupView", "pairView", "mainView"];
 
 function showView(id) {
   views.forEach(v => {
-    $(v).hidden = v !== id;
+    const el = $(v);
+    if (el) el.hidden = v !== id;
   });
 }
 
 function toast(message) {
   const t = $("toast");
+  if (!t) return;
   t.textContent = message;
   t.classList.add("show");
   setTimeout(() => t.classList.remove("show"), 2600);
 }
 
-// أنيميشن قلوب طايرة + اهتزاز خفيف للموبايل
+// نغمة هادية بدون ملفات خارجية (Web Audio API)
+function playSoftChime(type = "receive") {
+  if (!soundEnabled) return;
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+
+    const notes = type === "receive" ? [523.25, 659.25, 783.99] : [587.33, 783.99];
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, now + i * 0.11);
+
+      gain.gain.setValueAtTime(0.001, now + i * 0.11);
+      gain.gain.exponentialRampToValueAtTime(0.08, now + i * 0.11 + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.11 + 0.45);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + i * 0.11);
+      osc.stop(now + i * 0.11 + 0.46);
+    });
+  } catch (e) {
+    // تجاهل لو المتصفح منع الصوت قبل التفاعل
+  }
+}
+
+// قلوب طايرة + اهتزاز خفيف
 function burstHearts(x = window.innerWidth / 2, y = window.innerHeight / 2) {
-  if (navigator.vibrate) navigator.vibrate(25);
+  if (navigator.vibrate) navigator.vibrate(22);
   const symbols = ["♡", "💗", "✧", "♥"];
   for (let i = 0; i < 6; i++) {
     const el = document.createElement("span");
@@ -89,14 +122,42 @@ function updateAvatars(nameOne, nameTwo) {
   if (av2 && nameTwo) av2.textContent = nameTwo.trim().charAt(0).toUpperCase();
 }
 
+// حساب وعرض عداد الأيام سوا
+function renderDaysCounter(startDateStr) {
+  const label = $("daysCounterText");
+  if (!label) return;
+  if (!startDateStr) {
+    label.textContent = "Set our special day";
+    return;
+  }
+  const start = new Date(startDateStr + "T00:00:00");
+  if (isNaN(start.getTime())) {
+    label.textContent = "Set our special day";
+    return;
+  }
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const diffDays = Math.floor((today - start) / (1000 * 60 * 60 * 24));
+  if (diffDays < 0) {
+    label.textContent = `Counting down: ${Math.abs(diffDays)} days`;
+  } else if (diffDays === 0) {
+    label.textContent = "Day 1 together ♡";
+  } else {
+    label.textContent = `${diffDays} days together`;
+  }
+}
+
 function ensureLiveUI() {
   if (!$("liveStatus")) {
-    const strip = document.querySelector(".people-strip");
-    const box = document.createElement("div");
-    box.id = "liveStatus";
-    box.className = "live-status";
-    box.innerHTML = '<span class="live-dot"></span><span id="liveStatusText">Waiting for your person…</span>';
-    strip.insertAdjacentElement("afterend", box);
+    const moodBar = document.querySelector(".mood-bar");
+    const anchor = moodBar || document.querySelector(".people-strip");
+    if (anchor) {
+      const box = document.createElement("div");
+      box.id = "liveStatus";
+      box.className = "live-status";
+      box.innerHTML = '<span class="live-dot"></span><span id="liveStatusText">Waiting for your person…</span>';
+      anchor.insertAdjacentElement("afterend", box);
+    }
   }
 
   if (!$("incomingBanner")) {
@@ -105,16 +166,18 @@ function ensureLiveUI() {
     banner.className = "incoming-banner";
     banner.setAttribute("role", "status");
     banner.setAttribute("aria-live", "polite");
-    document.querySelector(".app-shell").prepend(banner);
+    document.querySelector(".app-shell")?.prepend(banner);
   }
 }
 
 function showIncomingBanner(sender, message) {
   ensureLiveUI();
   const banner = $("incomingBanner");
+  if (!banner) return;
   banner.textContent = `${sender}: ${message} ♡`;
   banner.classList.add("show");
   burstHearts(window.innerWidth / 2, 120);
+  playSoftChime("receive");
   clearTimeout(incomingBannerTimer);
   incomingBannerTimer = setTimeout(() => banner.classList.remove("show"), 6000);
 }
@@ -186,13 +249,17 @@ function stopPresence() {
 }
 
 function status(message, error = false) {
-  $("appStatus").textContent = message;
-  $("appStatus").classList.toggle("error", error);
+  const el = $("appStatus");
+  if (!el) return;
+  el.textContent = message;
+  el.classList.toggle("error", error);
 }
 
 function pairStatus(message, error = false) {
-  $("pairStatus").textContent = message;
-  $("pairStatus").classList.toggle("error", error);
+  const el = $("pairStatus");
+  if (!el) return;
+  el.textContent = message;
+  el.classList.toggle("error", error);
 }
 
 function dateText(value) {
@@ -351,6 +418,34 @@ function errorMessage(e) {
   return e.message || "Something went wrong. Please try again.";
 }
 
+function syncRoomUI(r) {
+  const names = r.names || [];
+  const moods = r.moods || {};
+  const mine = (r.memberUids || []).indexOf(currentUser.uid);
+  const partnerUid = (r.memberUids || []).find(uid => uid !== currentUser.uid);
+
+  const name1 = names[mine] || myName;
+  const name2 = names[1 - mine] || "Waiting for your person";
+
+  $("personOne").textContent = name1;
+  $("personTwo").textContent = name2;
+  updateAvatars(name1, name2);
+
+  const myMood = moods[currentUser.uid] || "right here";
+  const partnerMood = partnerUid && moods[partnerUid] ? moods[partnerUid] : "always close";
+  if ($("moodOne")) $("moodOne").textContent = myMood;
+  if ($("moodTwo")) $("moodTwo").textContent = partnerMood;
+
+  document.querySelectorAll(".mood-chip").forEach(chip => {
+    chip.classList.toggle("active", chip.dataset.mood === moods[currentUser.uid]);
+  });
+
+  renderDaysCounter(r.startDate);
+  if ($("specialDateInput") && r.startDate) {
+    $("specialDateInput").value = r.startDate;
+  }
+}
+
 async function enterRoom() {
   try {
     const snap = await getDoc(doc(db, "rooms", roomId));
@@ -362,16 +457,10 @@ async function enterRoom() {
     }
 
     const room = snap.data();
-    const mineIdx = room.memberUids.indexOf(currentUser.uid);
-    const p1 = room.names?.[mineIdx] || myName;
-    const p2 = room.names?.[1 - mineIdx] || "Waiting for your person";
-
     $("roomInviteCode").textContent = room.inviteCode || "Private Space";
     $("helloTitle").innerHTML = `Hello, ${safeText(myName)} <span>♡</span>`;
-    $("personOne").textContent = p1;
-    $("personTwo").textContent = p2;
-    updateAvatars(p1, p2);
     $("lastActivity").textContent = "Your story starts with the first note.";
+    syncRoomUI(room);
 
     showView("mainView");
 
@@ -416,8 +505,6 @@ async function enterRoom() {
     stopRoom = onSnapshot(doc(db, "rooms", roomId), s => {
       if (!s.exists()) return;
       const r = s.data();
-      const names = r.names || [];
-      const mine = r.memberUids.indexOf(currentUser.uid);
       const partnerUid = (r.memberUids || []).find(uid => uid !== currentUser.uid);
 
       if (partnerUid && !stopPartnerPresence) startPresence(r);
@@ -428,11 +515,7 @@ async function enterRoom() {
         updateLiveStatus();
       }
 
-      const name1 = names[mine] || myName;
-      const name2 = names[1 - mine] || "Waiting for your person";
-      $("personOne").textContent = name1;
-      $("personTwo").textContent = name2;
-      updateAvatars(name1, name2);
+      syncRoomUI(r);
     });
 
     await setupMessaging();
@@ -473,6 +556,7 @@ async function sendNote(textValue, event = null) {
   } else {
     burstHearts();
   }
+  playSoftChime("send");
 
   try {
     await addDoc(collection(db, "rooms", roomId, "messages"), {
@@ -499,6 +583,76 @@ $("customMessageForm").addEventListener("submit", e => {
   input.value = "";
   sendNote(value);
 });
+
+// اختيار وتحديث الحالة المزاجية (Mood)
+document.querySelectorAll(".mood-chip").forEach(chip => {
+  chip.addEventListener("click", async () => {
+    if (!roomId || !currentUser) return;
+    const selectedMood = chip.dataset.mood;
+    try {
+      await runTransaction(db, async transaction => {
+        const roomRef = doc(db, "rooms", roomId);
+        const snap = await transaction.get(roomRef);
+        if (!snap.exists()) return;
+        const currentMoods = snap.data().moods || {};
+        const nextMood = currentMoods[currentUser.uid] === selectedMood ? "" : selectedMood;
+        transaction.update(roomRef, {
+          moods: { ...currentMoods, [currentUser.uid]: nextMood }
+        });
+      });
+      if (navigator.vibrate) navigator.vibrate(15);
+    } catch (e) {
+      console.warn("Mood update failed:", e);
+      toast("Couldn't update mood. Update Firestore Rules.");
+    }
+  });
+});
+
+// اختيار وحفظ تاريخ البداية لعداد الأيام سوا
+if ($("daysBadge") && $("specialDateInput")) {
+  $("daysBadge").addEventListener("click", () => {
+    const picker = $("specialDateInput");
+    if (picker.showPicker) {
+      picker.showPicker();
+    } else {
+      picker.hidden = false;
+      picker.focus();
+      picker.click();
+    }
+  });
+
+  $("specialDateInput").addEventListener("change", async e => {
+    const chosen = e.target.value;
+    e.target.hidden = true;
+    if (!chosen || !roomId) return;
+    try {
+      await runTransaction(db, async transaction => {
+        const roomRef = doc(db, "rooms", roomId);
+        const snap = await transaction.get(roomRef);
+        if (!snap.exists()) return;
+        transaction.update(roomRef, { startDate: chosen });
+      });
+      toast("Special day saved ♡");
+    } catch (err) {
+      console.warn("Start date update failed:", err);
+      toast("Couldn't save date. Update Firestore Rules.");
+    }
+  });
+}
+
+// زرار كتم/تشغيل الصوت
+if ($("soundToggleBtn")) {
+  const updateSoundLabel = () => {
+    $("soundToggleBtn").textContent = soundEnabled ? "Sound effects: On 🔔" : "Sound effects: Off 🔕";
+  };
+  updateSoundLabel();
+  $("soundToggleBtn").addEventListener("click", () => {
+    soundEnabled = !soundEnabled;
+    localStorage.setItem("bu_sound", soundEnabled ? "on" : "off");
+    updateSoundLabel();
+    if (soundEnabled) playSoftChime("send");
+  });
+}
 
 async function setupMessaging() {
   if (!("Notification" in window) || !("serviceWorker" in navigator)) {
@@ -576,7 +730,6 @@ $("copyCodeBtn").addEventListener("click", copyInviteCode);
 $("shareCodeBtn").addEventListener("click", copyInviteCode);
 $("roomInviteCode").addEventListener("click", copyInviteCode);
 
-// تغيير الاسم وتحديثه في الغرفة أيضاً
 $("changeNameBtn").addEventListener("click", async () => {
   const next = prompt("What name should appear?", myName);
   if (!next || next.trim().length < 2) return;
