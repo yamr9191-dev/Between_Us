@@ -4,9 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#f7eee8">
-  <meta name="description" content="A little space for Youssef and Zanobah.">
+  <meta name="description" content="A little space for two.">
   <title>Between Us ♡</title>
   <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
   <link rel="icon" href="./assets/icon-192.png">
   <link rel="apple-touch-icon" href="./assets/icon-192.png">
   <link rel="stylesheet" href="./styles.css">
@@ -30,7 +31,7 @@
       <p class="muted">Your name will appear on every little note you send.</p>
       <form id="nameForm">
         <label for="displayName">Your name</label>
-        <input id="displayName" maxlength="24" placeholder="Youssef or Zanobah" required autocomplete="nickname">
+        <input id="displayName" maxlength="24" placeholder="Your name" required autocomplete="nickname">
         <button class="primary-button" type="submit">Continue <span>♡</span></button>
       </form>
     </section>
@@ -55,14 +56,35 @@
           <span class="eyebrow">YOUR LITTLE CORNER</span>
           <h1 id="helloTitle">Hello, you two <span>♡</span></h1>
           <p id="todayLine">A small reminder that someone is thinking of you.</p>
+          <button id="daysBadge" class="days-badge" type="button" title="Tap to set your special date">
+            <span>♡</span> <strong id="daysCounterText">Set our special day</strong>
+          </button>
+          <input id="specialDateInput" type="date" hidden>
         </div>
         <div class="floating-heart">♡</div>
       </section>
 
       <section class="people-strip">
-        <div class="person"><span class="avatar avatar-y">Y</span><div><b id="personOne">You</b><small>right here</small></div></div>
+        <div class="person">
+          <span class="avatar avatar-y">Y</span>
+          <div><b id="personOne">You</b><small id="moodOne">right here</small></div>
+        </div>
         <div class="tiny-heart">♡</div>
-        <div class="person"><span class="avatar avatar-z">Z</span><div><b id="personTwo">Your person</b><small>always close</small></div></div>
+        <div class="person">
+          <span class="avatar avatar-z">Z</span>
+          <div><b id="personTwo">Your person</b><small id="moodTwo">always close</small></div>
+        </div>
+      </section>
+
+      <section class="mood-bar" aria-label="Select your mood">
+        <span class="mood-label">My mood:</span>
+        <div class="mood-options" id="moodOptions">
+          <button type="button" class="mood-chip" data-mood="😊 Happy">😊</button>
+          <button type="button" class="mood-chip" data-mood="🥺 Missing you">🥺</button>
+          <button type="button" class="mood-chip" data-mood="💻 Busy">💻</button>
+          <button type="button" class="mood-chip" data-mood="☕ Need coffee">☕</button>
+          <button type="button" class="mood-chip" data-mood="😴 Sleepy">😴</button>
+        </div>
       </section>
 
       <section class="invite-panel">
@@ -102,6 +124,7 @@
 
       <section class="bottom-tools">
         <button id="notificationBtn" class="secondary-button">Turn on notifications ♡</button>
+        <button id="soundToggleBtn" class="text-button">Sound effects: On 🔔</button>
         <button id="copyCodeBtn" class="text-button">Copy invite code</button>
         <button id="changeNameBtn" class="text-button">Change my name</button>
       </section>
