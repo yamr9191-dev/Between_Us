@@ -15,24 +15,20 @@ messaging.onBackgroundMessage(payload => {
   if (!payload.notification) {
     self.registration.showNotification(payload.data?.title || "Between Us ♡", {
       body: payload.data?.body || "A little note for you.",
-      icon: "./assets/icon-192.png",
-      badge: "./assets/icon-192.png",
       tag: "between-us-note",
       data: { url: "./" }
     });
   }
 });
 
-const CACHE = "between-us-shell-v3";
+const CACHE = "between-us-shell-v4";
 const CORE = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
   "./firebase-config.js",
-  "./manifest.webmanifest",
-  "./assets/icon-192.png",
-  "./assets/icon-512.png"
+  "./manifest.webmanifest"
 ];
 
 self.addEventListener("install", event => {
